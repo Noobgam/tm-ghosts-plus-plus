@@ -778,7 +778,26 @@ class ScrubberMgr {
         }
     }
 
+    // Ghost start times use whole milliseconds. Keep fractional steps between frames.
+    double slowCarryMs = 0.0;
+    bool TryAdvanceSubMs(NGameGhostClips_SMgr@ mgr) {
+        if (_pbSpeed != PlaybackSpeeds::x0_1 && _pbSpeed != PlaybackSpeeds::x0_01) return false;
+        if (mgr is null) return false;
+        auto clip = GhostClipsMgr::GetMainClipPlayer(mgr);
+        if (clip is null) @clip = GhostClipsMgr::GetPBClipPlayer(mgr);
+        if (clip is null) return false;
+        double stepMs = double(ClipPlayer_GetFrameDelta(clip)) * 1000.0 * playbackSpeed;
+        if (!(stepMs > 0.0 && stepMs < 1.0)) return false;
+
+        slowCarryMs += stepMs;
+        int wholeMs = int(slowCarryMs);
+        slowCarryMs -= wholeMs;
+        SetProgress(MaxD(0.0, double(int(pauseAt))) + wholeMs);
+        return true;
+    }
+
     void SetPlaybackSpeed(float custSpeed, bool setMode = false) {
+        if (custSpeed != playbackSpeed) slowCarryMs = 0.0;
         playbackSpeed = custSpeed;
         // UpdatePBSpeedEnum();
         if (setMode) {
@@ -864,6 +883,7 @@ class ScrubberMgr {
         if (IsPaused || isScrubbing) {
             Call_Ghosts_SetStartTime(ps, newStartTime);
         } else if (!unpausedFlag && !isScrubbing && IsCustPlayback) {
+            if (TryAdvanceSubMs(mgr)) return;
             auto td = GhostClipsMgr::AdvanceClipPlayersByDelta(mgr, playbackSpeed);
             if (td.x < 0) {
                 pauseAt = 0.0;
