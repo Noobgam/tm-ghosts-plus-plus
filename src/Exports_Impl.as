@@ -28,7 +28,7 @@ namespace Ghosts_PP {
     }
     uint GetGhostVisEntityId(NGameGhostClips_SClipPlayerGhost@ g) {
         if (g is null) return 0x0FF00000;
-        return Dev::GetOffsetUint32(g, 0x0);
+        return ::Dev::GetOffsetUint32(g, 0x0);
     }
 
     // PB ghost that respawns at CPs with you; returns -1 if null issue or not found
